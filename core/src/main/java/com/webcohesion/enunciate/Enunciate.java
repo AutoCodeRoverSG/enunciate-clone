@@ -197,7 +197,9 @@ public class Enunciate implements Runnable {
   public Enunciate loadConfiguration(File xml) {
     try {
       this.configuration.setConfigFile(xml);
-      loadConfiguration(xml.toURI().toURL());
+      if (xml != null) {
+        loadConfiguration(xml.toURI().toURL());
+      }
       return this;
     } catch (MalformedURLException e) {
       throw new RuntimeException(e);
@@ -590,7 +592,7 @@ public class Enunciate implements Runnable {
       getLogger().debug("Detected API Types: %s", new EnunciateLogger.ListWriter(includedTypes));
 
       //gather all the java source files.
-      Set<URI> sourceFiles = getSourceFileURLs();
+      Set<URI> sourceFileURIs = getSourceFileURLs();
       URLClassLoader apiClassLoader = new URLClassLoader(scanpath.toArray(new URL[0]));
       for (String javaFile : scannedSourceFiles) {
 
@@ -608,7 +610,7 @@ public class Enunciate implements Runnable {
           URL resource = resources.nextElement();
           if (!resources.hasMoreElements()) {
             try {
-              sourceFiles.add(resource.toURI());
+              sourceFileURIs.add(resource.toURI());
             } catch (URISyntaxException e) {
               throw new EnunciateException(e);
             }
@@ -623,10 +625,10 @@ public class Enunciate implements Runnable {
         }
       }
 
-      if (sourceFiles.isEmpty()) {
+      if (sourceFileURIs.isEmpty()) {
         //Java compiler needs _something_ to compile, so we'll provide an dummy class.
         try {
-          sourceFiles.add(Enunciate.class.getResource("/com/webcohesion/enunciate/Nothing.java").toURI());
+          sourceFileURIs.add(Enunciate.class.getResource("/com/webcohesion/enunciate/Nothing.java").toURI());
         } catch (URISyntaxException e) {
           throw new EnunciateException(e);
         }
@@ -653,10 +655,10 @@ public class Enunciate implements Runnable {
       getLogger().debug("Compiler args: %s", compilerArgs);
       options.addAll(compilerArgs);
 
-      getLogger().debug("Compiler sources: %s", new EnunciateLogger.ListWriter(sourceFiles));
-      List<JavaFileObject> sources = new ArrayList<>(sourceFiles.size());
+      getLogger().debug("Compiler sources: %s", new EnunciateLogger.ListWriter(sourceFileURIs));
+      List<JavaFileObject> sources = new ArrayList<>(sourceFileURIs.size());
       String encoding = findEncoding(compilerArgs);
-      for (URI sourceFile : sourceFiles) {
+      for (URI sourceFile : sourceFileURIs) {
         try {
           sources.add(new URLFileObject(sourceFile.toURL(), encoding));
         } catch (MalformedURLException e) {
