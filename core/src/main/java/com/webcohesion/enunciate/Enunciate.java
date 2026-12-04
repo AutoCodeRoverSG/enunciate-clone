@@ -197,7 +197,9 @@ public class Enunciate implements Runnable {
   public Enunciate loadConfiguration(File xml) {
     try {
       this.configuration.setConfigFile(xml);
-      loadConfiguration(xml.toURI().toURL());
+      if (xml != null) {
+        loadConfiguration(xml.toURI().toURL());
+      }
       return this;
     } catch (MalformedURLException e) {
       throw new RuntimeException(e);
@@ -352,6 +354,9 @@ public class Enunciate implements Runnable {
    * @param toDir   The to directory.
    */
   public void copyFile(File src, File fromDir, File toDir) throws IOException {
+    if (src == null || fromDir == null) {
+      throw new IllegalArgumentException("Source file and source directory must not be null.");
+    }
     URI fromURI = fromDir.toURI();
     URI srcURI = src.toURI();
     URI relativeURI = fromURI.relativize(srcURI);
@@ -386,9 +391,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean zip(File toFile, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getAbsoluteFile().getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new ZipOutputStream(new FileOutputStream(toFile));
@@ -403,9 +409,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean jar(File toFile, Manifest mf, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getAbsoluteFile().getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new JarOutputStream(new FileOutputStream(toFile), mf);
@@ -585,7 +592,7 @@ public class Enunciate implements Runnable {
       getLogger().debug("Detected API Types: %s", new EnunciateLogger.ListWriter(includedTypes));
 
       //gather all the java source files.
-      Set<URL> sourceFiles = getSourceFileURLs();
+      Set<URI> sourceFileURIs = getSourceFileURLs();
       URLClassLoader apiClassLoader = new URLClassLoader(scanpath.toArray(new URL[0]));
       for (String javaFile : scannedSourceFiles) {
 
@@ -602,7 +609,11 @@ public class Enunciate implements Runnable {
         } else {
           URL resource = resources.nextElement();
           if (!resources.hasMoreElements()) {
-            sourceFiles.add(resource);
+            try {
+              sourceFileURIs.add(resource.toURI());
+            } catch (URISyntaxException e) {
+              throw new EnunciateException(e);
+            }
           } else {
             StringBuilder locations = new StringBuilder("[").append(resource.toString());
             while (resources.hasMoreElements()) {
@@ -614,9 +625,13 @@ public class Enunciate implements Runnable {
         }
       }
 
-      if (sourceFiles.isEmpty()) {
+      if (sourceFileURIs.isEmpty()) {
         //Java compiler needs _something_ to compile, so we'll provide an dummy class.
-        sourceFiles.add(Enunciate.class.getResource("/com/webcohesion/enunciate/Nothing.java"));
+        try {
+          sourceFileURIs.add(Enunciate.class.getResource("/com/webcohesion/enunciate/Nothing.java").toURI());
+        } catch (URISyntaxException e) {
+          throw new EnunciateException(e);
+        }
       }
 
       //invoke the processor.
@@ -640,11 +655,15 @@ public class Enunciate implements Runnable {
       getLogger().debug("Compiler args: %s", compilerArgs);
       options.addAll(compilerArgs);
 
-      getLogger().debug("Compiler sources: %s", new EnunciateLogger.ListWriter(sourceFiles));
-      List<JavaFileObject> sources = new ArrayList<>(sourceFiles.size());
+      getLogger().debug("Compiler sources: %s", new EnunciateLogger.ListWriter(sourceFileURIs));
+      List<JavaFileObject> sources = new ArrayList<>(sourceFileURIs.size());
       String encoding = findEncoding(compilerArgs);
-      for (URL sourceFile : sourceFiles) {
-        sources.add(new URLFileObject(sourceFile, encoding));
+      for (URI sourceFile : sourceFileURIs) {
+        try {
+          sources.add(new URLFileObject(sourceFile.toURL(), encoding));
+        } catch (MalformedURLException e) {
+          throw new EnunciateException(e);
+        }
       }
 
       JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
@@ -771,16 +790,12 @@ public class Enunciate implements Runnable {
     return builder.toString();
   }
 
-  protected Set<URL> getSourceFileURLs() {
-    Set<URL> sourceFiles = new HashSet<>(this.sourceFiles.size());
+  protected Set<URI> getSourceFileURLs() {
+    Set<URI> sourceURIs = new HashSet<>(this.sourceFiles.size());
     for (File sourceFile : this.sourceFiles) {
-      try {
-        sourceFiles.add(sourceFile.toURI().toURL());
-      } catch (MalformedURLException e) {
-        throw new RuntimeException(e);
-      }
+      sourceURIs.add(sourceFile.toURI());
     }
-    return sourceFiles;
+    return sourceURIs;
   }
 
   protected Reflections loadApiReflections(List<URL> classpath) {
