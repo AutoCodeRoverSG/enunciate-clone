@@ -355,10 +355,16 @@ public class Enunciate implements Runnable {
    * @param toDir   The to directory.
    */
   public void copyFile(File src, File fromDir, File toDir) throws IOException {
-    URI fromURI = fromDir.toURI();
-    URI srcURI = src.toURI();
-    URI relativeURI = fromURI.relativize(srcURI);
-    File toFile = new File(toDir, relativeURI.getPath());
+    File toFile;
+    if (fromDir == null) {
+      toFile = new File(toDir, src.getName());
+    }
+    else {
+      URI fromURI = fromDir.toURI();
+      URI srcURI = src.toURI();
+      URI relativeURI = fromURI.relativize(srcURI);
+      toFile = new File(toDir, relativeURI.getPath());
+    }
     copyFile(src, toFile);
   }
 
@@ -389,9 +395,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean zip(File toFile, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new ZipOutputStream(new FileOutputStream(toFile));
@@ -406,9 +413,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean jar(File toFile, Manifest mf, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new JarOutputStream(new FileOutputStream(toFile), mf);
