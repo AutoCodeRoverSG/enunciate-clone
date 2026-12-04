@@ -352,6 +352,9 @@ public class Enunciate implements Runnable {
    * @param toDir   The to directory.
    */
   public void copyFile(File src, File fromDir, File toDir) throws IOException {
+    if (src == null || fromDir == null) {
+      throw new IllegalArgumentException("Source file and source directory must not be null.");
+    }
     URI fromURI = fromDir.toURI();
     URI srcURI = src.toURI();
     URI relativeURI = fromURI.relativize(srcURI);
@@ -386,9 +389,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean zip(File toFile, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getAbsoluteFile().getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new ZipOutputStream(new FileOutputStream(toFile));
@@ -403,9 +407,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean jar(File toFile, Manifest mf, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getAbsoluteFile().getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new JarOutputStream(new FileOutputStream(toFile), mf);
@@ -784,11 +789,11 @@ public class Enunciate implements Runnable {
   }
 
   protected Set<URI> getSourceFileURLs() {
-    Set<URI> sourceFiles = new HashSet<>(this.sourceFiles.size());
+    Set<URI> sourceURIs = new HashSet<>(this.sourceFiles.size());
     for (File sourceFile : this.sourceFiles) {
-      sourceFiles.add(sourceFile.toURI());
+      sourceURIs.add(sourceFile.toURI());
     }
-    return sourceFiles;
+    return sourceURIs;
   }
 
   protected Reflections loadApiReflections(List<URL> classpath) {
