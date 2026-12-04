@@ -196,6 +196,9 @@ public class Enunciate implements Runnable {
 
   public Enunciate loadConfiguration(File xml) {
     try {
+      if (xml == null) {
+        throw new IllegalArgumentException("Configuration file cannot be null.");
+      }
       this.configuration.setConfigFile(xml);
       loadConfiguration(xml.toURI().toURL());
       return this;
