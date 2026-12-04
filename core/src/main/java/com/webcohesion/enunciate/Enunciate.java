@@ -196,6 +196,9 @@ public class Enunciate implements Runnable {
 
   public Enunciate loadConfiguration(File xml) {
     try {
+      if (xml == null) {
+        throw new IllegalArgumentException("Configuration file cannot be null.");
+      }
       this.configuration.setConfigFile(xml);
       loadConfiguration(xml.toURI().toURL());
       return this;
@@ -352,10 +355,16 @@ public class Enunciate implements Runnable {
    * @param toDir   The to directory.
    */
   public void copyFile(File src, File fromDir, File toDir) throws IOException {
-    URI fromURI = fromDir.toURI();
-    URI srcURI = src.toURI();
-    URI relativeURI = fromURI.relativize(srcURI);
-    File toFile = new File(toDir, relativeURI.getPath());
+    File toFile;
+    if (fromDir != null) {
+      URI fromURI = fromDir.toURI();
+      URI srcURI = src.toURI();
+      URI relativeURI = fromURI.relativize(srcURI);
+      toFile = new File(toDir, relativeURI.getPath());
+    }
+    else {
+      toFile = new File(toDir, src.getName());
+    }
     copyFile(src, toFile);
   }
 
@@ -386,9 +395,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean zip(File toFile, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new ZipOutputStream(new FileOutputStream(toFile));
@@ -403,9 +413,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean jar(File toFile, Manifest mf, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parentDir = toFile.getParentFile();
+    if (parentDir != null && !parentDir.exists()) {
+      getLogger().debug("Creating directory %s...", parentDir);
+      parentDir.mkdirs();
     }
 
     ZipOutputStream zipout = new JarOutputStream(new FileOutputStream(toFile), mf);
@@ -636,13 +647,13 @@ public class Enunciate implements Runnable {
       getLogger().debug("Compiler sourcepath: %s", new EnunciateLogger.ListWriter(sourcepath));
       options.addAll(Arrays.asList("-sourcepath", sp));
 
-      List<String> compilerArgs = getCompilerArgs();
-      getLogger().debug("Compiler args: %s", compilerArgs);
-      options.addAll(compilerArgs);
+      List<String> resolvedCompilerArgs = getCompilerArgs();
+      getLogger().debug("Compiler args: %s", resolvedCompilerArgs);
+      options.addAll(resolvedCompilerArgs);
 
       getLogger().debug("Compiler sources: %s", new EnunciateLogger.ListWriter(sourceFiles));
       List<JavaFileObject> sources = new ArrayList<>(sourceFiles.size());
-      String encoding = findEncoding(compilerArgs);
+      String encoding = findEncoding(resolvedCompilerArgs);
       for (URL sourceFile : sourceFiles) {
         sources.add(new URLFileObject(sourceFile, encoding));
       }
