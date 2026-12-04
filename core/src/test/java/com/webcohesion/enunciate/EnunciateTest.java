@@ -126,7 +126,7 @@ public class EnunciateTest {
   private List<URL> buildTestClasspath() throws Exception {
     JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
 
-    Enunciate.URLFileObject source1 = new Enunciate.URLFileObject(getClass().getResource("/enunciate/Class1.java"), "utf-8");
+    Enunciate.URLFileObject source1 = new Enunciate.URLFileObject(Enunciate.URLFileObject.toURI(getClass().getResource("/enunciate/Class1.java")), "utf-8");
     File outputDir1 = createTempDir();
     List<String> options = Arrays.asList("-d", outputDir1.getAbsolutePath());
     assertTrue(compiler.getTask(null, null, null, options, null, Collections.singletonList(source1)).call());
@@ -142,12 +142,12 @@ public class EnunciateTest {
     out.close();
 
 
-    Enunciate.URLFileObject source2 = new Enunciate.URLFileObject(getClass().getResource("/enunciate/Class2.java"), "utf-8");
+    Enunciate.URLFileObject source2 = new Enunciate.URLFileObject(Enunciate.URLFileObject.toURI(getClass().getResource("/enunciate/Class2.java")), "utf-8");
     File outputDir2 = createTempDir();
     options = Arrays.asList("-d", outputDir2.getAbsolutePath());
     assertTrue(compiler.getTask(null, null, null, options, null, Collections.singletonList(source2)).call());
 
-    Enunciate.URLFileObject source3 = new Enunciate.URLFileObject(getClass().getResource("/enunciate/Class3.java"), "utf-8");
+    Enunciate.URLFileObject source3 = new Enunciate.URLFileObject(Enunciate.URLFileObject.toURI(getClass().getResource("/enunciate/Class3.java")), "utf-8");
     File outputDir3 = createTempDir();
     options = Arrays.asList("-d", outputDir3.getAbsolutePath());
     assertTrue(compiler.getTask(null, null, null, options, null, Collections.singletonList(source3)).call());
