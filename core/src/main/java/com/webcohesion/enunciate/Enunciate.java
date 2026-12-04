@@ -196,6 +196,9 @@ public class Enunciate implements Runnable {
 
   public Enunciate loadConfiguration(File xml) {
     try {
+      if (xml == null) {
+        throw new IllegalArgumentException("Configuration file must not be null.");
+      }
       this.configuration.setConfigFile(xml);
       loadConfiguration(xml.toURI().toURL());
       return this;
@@ -352,6 +355,9 @@ public class Enunciate implements Runnable {
    * @param toDir   The to directory.
    */
   public void copyFile(File src, File fromDir, File toDir) throws IOException {
+    if (fromDir == null) {
+      throw new IllegalArgumentException("fromDir must not be null");
+    }
     URI fromURI = fromDir.toURI();
     URI srcURI = src.toURI();
     URI relativeURI = fromURI.relativize(srcURI);
@@ -386,9 +392,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean zip(File toFile, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parent = toFile.getAbsoluteFile().getParentFile();
+    if (parent != null && !parent.exists()) {
+      getLogger().debug("Creating directory %s...", parent);
+      parent.mkdirs();
     }
 
     ZipOutputStream zipout = new ZipOutputStream(new FileOutputStream(toFile));
@@ -403,9 +410,10 @@ public class Enunciate implements Runnable {
    * @param dirs   The directories to zip up.
    */
   public boolean jar(File toFile, Manifest mf, File... dirs) throws IOException {
-    if (!toFile.getParentFile().exists()) {
-      getLogger().debug("Creating directory %s...", toFile.getParentFile());
-      toFile.getParentFile().mkdirs();
+    File parent = toFile.getAbsoluteFile().getParentFile();
+    if (parent != null && !parent.exists()) {
+      getLogger().debug("Creating directory %s...", parent);
+      parent.mkdirs();
     }
 
     ZipOutputStream zipout = new JarOutputStream(new FileOutputStream(toFile), mf);
@@ -526,9 +534,9 @@ public class Enunciate implements Runnable {
     if (this.modules != null && !this.modules.isEmpty()) {
       //scan for any included types.
       List<File> classpath = this.classpath == null ? new ArrayList<>() : this.classpath;
-      List<File> sourcepath = this.sourcepath == null ? new ArrayList<>() : this.sourcepath;
+      List<File> effectiveSourcepath = this.sourcepath == null ? new ArrayList<>() : this.sourcepath;
 
-      List<URL> scanpath = new ArrayList<>(classpath.size() + sourcepath.size());
+      List<URL> scanpath = new ArrayList<>(classpath.size() + effectiveSourcepath.size());
       for (File entry : classpath) {
         if (isValidScanpathEntry(entry)) {
           try {
@@ -539,7 +547,7 @@ public class Enunciate implements Runnable {
         }
       }
 
-      for (File entry : sourcepath) {
+      for (File entry : effectiveSourcepath) {
         if (isValidScanpathEntry(entry)) {
           try {
             scanpath.add(entry.toURI().toURL());
@@ -632,8 +640,8 @@ public class Enunciate implements Runnable {
       getLogger().debug("Compiler classpath: %s", new EnunciateLogger.ListWriter(classpath));
       options.addAll(Arrays.asList("-classpath", cp));
 
-      String sp = writeClasspath(sourcepath);
-      getLogger().debug("Compiler sourcepath: %s", new EnunciateLogger.ListWriter(sourcepath));
+      String sp = writeClasspath(effectiveSourcepath);
+      getLogger().debug("Compiler sourcepath: %s", new EnunciateLogger.ListWriter(effectiveSourcepath));
       options.addAll(Arrays.asList("-sourcepath", sp));
 
       List<String> compilerArgs = getCompilerArgs();
